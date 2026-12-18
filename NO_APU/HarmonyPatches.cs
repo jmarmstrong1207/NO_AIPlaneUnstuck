@@ -1,8 +1,11 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using NuclearOption.SavedMission;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 // ReSharper disable InconsistentNaming
 
@@ -244,7 +247,7 @@ internal static class HarmonyPatches
         
         var livery = definition.aircraftParameters.GetRandomLiveryForFaction(hq.faction);
         
-        var spawned = airbase.TrySpawnAircraft(null, definition, new LiveryKey(livery), loadout, fuelLevel).Allowed;
+        var spawned = airbase.TrySpawnAircraft(null, definition, new LiveryKey(livery), loadout, new Dictionary<VehicleDefinition, FactionHQ.RuntimeSupply>(), fuelLevel).Allowed;
         
         if (spawned)
         {
@@ -317,9 +320,22 @@ internal static class HarmonyPatches
         __result = true;
         return false;
     }
-    
+    private static bool TryPeek<T>(this Queue<T> queue, out T? item)
+    {
+        try
+        {
+            item = queue.Peek();
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            item = default;
+            return false;
+        }
+    }    
     private static bool TryGetValidTakeoffHead(Airbase.Runway runway, out Aircraft? queued)
     {
+        
         while (runway.takeoffQueue.TryPeek(out queued))
         {
             if (queued == null || queued.disabled)
@@ -557,7 +573,7 @@ internal static class HarmonyPatches
             if (!FastMath.InRange(item.transform.position, aircraft.transform.position, 300f))
                 continue;
             
-            __instance.obstacles.Add(new Obstacle(item.transform, item.maxRadius, item.obstacleTop));
+            __instance.obstacles.Add(new Obstacle(item.transform, item.maxRadius, item.obstacleTop, 0));
         }
         
         return false;
